@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block content %}
+<section class="page-intro">
+  <div><p class="section-kicker">FOLLOW-UP QUEUE</p><h2>Action items</h2>
+    <p class="section-description">Actions and deadlines persisted by the existing NLP extraction service, with current workflow status where available.</p>
+  </div>
+  <a class="button button-outline" href="{{ url_for('dashboard.overview') }}">{{ icon("overview", 15) }} Overview</a>
+</section>
+{% include "_dashboard_filters.html" %}
+<section class="card action-page-card" data-action-items-page data-authenticated="true">
+  <div class="dashboard-card-heading">
+    <div><p class="section-kicker">EXTRACTED FOLLOW-UPS</p><h2>Saved action items</h2>
+      <p>Dates, people, and workflow status are shown only when present in stored records.</p></div>
+    <span class="record-count" data-action-page-count>Loading</span>
+  </div>
+  <div class="action-page-list" data-action-page-list>
+    <p class="dashboard-panel-state">Loading saved action items...</p>
+  </div>
+  <p class="dashboard-panel-error" data-action-page-error role="status" aria-live="polite" hidden></p>
+  <div class="dashboard-page-controls">
+    <button class="button button-small button-outline" type="button" data-action-page-prev disabled>Previous</button>
+    <span data-action-page-label>Page 1</span>
+    <button class="button button-small button-outline" type="button" data-action-page-next disabled>Next</button>
+  </div>
+</section>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/dashboard-overview.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import status_badge %}
+
+{% block content %}
+<section class="page-intro conversations-intro">
+  <div>
+    <p class="section-kicker">EMAIL OPERATIONS</p>
+    <h2>Conversations</h2>
+    <p class="section-description">Related messages are grouped only when headers or combined similarity evidence support a thread.</p>
+  </div>
+  {% if current_user.is_authenticated and current_user.is_admin %}
+  <button class="button button-primary" type="button" data-conversation-detect>
+    {{ icon("layers", 16) }} Run detection
+  </button>
+  {% else %}
+  <a class="button button-outline" href="{{ url_for('auth.login') }}">Administrator sign-in required</a>
+  {% endif %}
+</section>
+<p class="conversation-detect-status" data-conversation-status role="status" aria-live="polite" hidden></p>
+
+<section class="card conversation-table-card">
+  <div class="conversation-table-heading">
+    <div><h3>Detected conversations</h3><p>{{ pagination.total if pagination else 0 }} grouped thread{{ "" if pagination and pagination.total == 1 else "s" }}</p></div>
+    <span>Newest activity first</span>
+  </div>
+  {% if conversations %}
+  <div class="conversation-list">
+    {% for conversation in conversations %}
+    <a class="conversation-row" href="{{ url_for('conversations.conversation_detail_page', conversation_id=conversation.conversation_id) }}">
+      <span class="conversation-row-icon">{{ icon("layers", 18) }}</span>
+      <span class="conversation-row-main">
+        <strong>{{ conversation.normalized_subject or "(No subject)" }}</strong>
+        <small>{{ conversation.participant_addresses|join(", ") or "Participants unavailable" }}</small>
+      </span>
+      <span class="conversation-row-count">{{ conversation.email_count }} email{{ "" if conversation.email_count == 1 else "s" }}</span>
+      <span class="conversation-row-date">
+        <small>Latest</small>{{ conversation.last_received_at|replace("T", " ")|truncate(16, true, "") if conversation.last_received_at else "Date unavailable" }}
+      </span>
+      {{ status_badge(conversation.conversation_status) }}
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="conversation-empty">
+    <span class="zero-icon">{{ icon("layers", 24) }}</span>
+    <strong>No conversations detected yet</strong>
+    <p>Run detection to group stored emails. Emails with weak evidence remain separate and are not auto-merged.</p>
+  </div>
+  {% endif %}
+  {% if pagination and pagination.pages > 1 %}
+  <div class="inbox-pagination">
+    {% if pagination.has_prev %}<a href="{{ url_for('conversations.conversation_list_page', page=pagination.prev_num) }}">Previous</a>{% else %}<span>Previous</span>{% endif %}
+    <small>Page {{ pagination.page }} of {{ pagination.pages }}</small>
+    {% if pagination.has_next %}<a href="{{ url_for('conversations.conversation_list_page', page=pagination.next_num) }}">Next</a>{% else %}<span>Next</span>{% endif %}
+  </div>
+  {% endif %}
+</section>
+<p class="conversation-method-note">Similarity grouping requires subject, body, participant, or shared-reference evidence. Explicit message headers take precedence. “Resolved” appears only when the latest stored email has an explicit resolved/closed status.</p>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/conversations.js') }}" defer></script>
+{% endblock %}

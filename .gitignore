@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.coverage
+instance/
+*.db
+*.sqlite
+*.sqlite3
+credentials.json
+token.json
+client_secret*.json

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block content %}
+<section class="auth-shell auth-shell-register">
+  <div class="auth-grid" aria-hidden="true"></div>
+  <div class="auth-orb auth-orb-one" aria-hidden="true"></div>
+  <div class="auth-orb auth-orb-two" aria-hidden="true"></div>
+  <main class="auth-browser" aria-labelledby="auth-title">
+    <header class="auth-browser-bar">
+      <span class="traffic-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="auth-browser-title">Intelligent Email Intelligence</span>
+    </header>
+    <div class="auth-browser-body">
+      <div class="auth-brand-lockup">
+        <span class="auth-brand-mark">{{ icon("mail", 20) }}</span>
+        <span>INTELLIGENT EMAIL <strong>INTELLIGENCE</strong></span>
+      </div>
+      <div class="auth-card signup-card">
+        <p class="auth-kicker">CREATE YOUR WORKSPACE</p>
+        <h1 id="auth-title">Create Account</h1>
+        <p class="auth-subtitle">Set up secure access to your email intelligence workspace.</p>
+        {% if errors %}
+        <div class="auth-error" role="alert" aria-live="polite">
+          <ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+        </div>
+        {% endif %}
+        <form method="post" action="{{ url_for('auth.signup') }}" class="auth-form" data-auth-form>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ next_url }}">
+          <label for="signup-full-name">Full Name</label>
+          <div class="auth-field">
+            {{ icon("users", 18) }}
+            <input id="signup-full-name" name="full_name" autocomplete="name"
+                   maxlength="120" value="{{ values.full_name }}" required>
+          </div>
+          <label for="signup-username">Username</label>
+          <div class="auth-field">
+            {{ icon("users", 18) }}
+            <input id="signup-username" name="username" autocomplete="username"
+                   minlength="3" maxlength="80" pattern="[A-Za-z0-9_.-]{3,80}"
+                   value="{{ values.username }}" required>
+          </div>
+          <label for="signup-email">Email Address</label>
+          <div class="auth-field">
+            {{ icon("mail", 18) }}
+            <input id="signup-email" type="email" name="email" autocomplete="email"
+                   maxlength="255" value="{{ values.email }}" required>
+          </div>
+          <label for="signup-password">Password</label>
+          <div class="auth-field password-input">
+            {{ icon("lock", 18) }}
+            <input id="signup-password" type="password" name="password"
+                   autocomplete="new-password" minlength="12" maxlength="128" required>
+            <button class="password-toggle" type="button" data-password-toggle="signup-password"
+                    aria-controls="signup-password" aria-label="Show password">Show</button>
+          </div>
+          <small class="auth-help">12-128 characters, including at least one letter and one number.</small>
+          <label for="signup-confirm-password">Confirm Password</label>
+          <div class="auth-field password-input">
+            {{ icon("lock", 18) }}
+            <input id="signup-confirm-password" type="password" name="confirm_password"
+                   autocomplete="new-password" minlength="12" maxlength="128" required>
+            <button class="password-toggle" type="button" data-password-toggle="signup-confirm-password"
+                    aria-controls="signup-confirm-password" aria-label="Show password">Show</button>
+          </div>
+          <p class="auth-inline-error" data-confirm-error aria-live="polite" hidden></p>
+          <button class="auth-submit" type="submit" data-auth-submit>
+            <span data-auth-submit-label>Create Account</span>
+          </button>
+        </form>
+        <p class="auth-switch">Already have an account? <a href="{{ url_for('auth.login', next=next_url) }}">Sign In</a></p>
+      </div>
+    </div>
+  </main>
+</section>
+{% endblock %}

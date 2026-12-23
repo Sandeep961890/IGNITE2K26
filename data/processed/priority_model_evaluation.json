@@ -1,0 +1,118 @@
+{
+  "model_version": "email-priority-1.0.0",
+  "training_timestamp": "2026-12-22T13:40:46.357230+00:00",
+  "training_dataset": "S:\\Intelligent-Email-Intelligence\\data\\processed\\validated_emails.csv",
+  "training_dataset_size": 600,
+  "training_rows": 480,
+  "test_rows": 120,
+  "priority_labels": [
+    "Critical",
+    "High",
+    "Medium",
+    "Low"
+  ],
+  "random_seed": 42,
+  "test_size": 0.2,
+  "class_weight": "balanced",
+  "features": [
+    "subject",
+    "body"
+  ],
+  "feature_parameters": {
+    "stop_words": "English stop words, retaining negations",
+    "ngram_range": [
+      1,
+      2
+    ],
+    "max_features": 20000,
+    "min_df": 2,
+    "max_df": 0.98
+  },
+  "evaluation_metrics": {
+    "accuracy": 1.0,
+    "precision_macro": 1.0,
+    "precision_weighted": 1.0,
+    "recall_macro": 1.0,
+    "recall_weighted": 1.0,
+    "f1_macro": 1.0,
+    "f1_weighted": 1.0
+  },
+  "evaluation": {
+    "accuracy": 1.0,
+    "precision_macro": 1.0,
+    "precision_weighted": 1.0,
+    "recall_macro": 1.0,
+    "recall_weighted": 1.0,
+    "f1_macro": 1.0,
+    "f1_weighted": 1.0,
+    "classification_report": {
+      "Critical": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 16.0
+      },
+      "High": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 29.0
+      },
+      "Medium": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 40.0
+      },
+      "Low": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 35.0
+      },
+      "accuracy": 1.0,
+      "macro avg": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 120.0
+      },
+      "weighted avg": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 120.0
+      }
+    }
+  },
+  "dataset_inspection": {
+    "row_count": 600,
+    "priority_distribution": {
+      "Critical": 80,
+      "High": 144,
+      "Medium": 202,
+      "Low": 174
+    },
+    "category_distribution": {
+      "Technical Support": 75,
+      "Meeting and Scheduling": 75,
+      "Sales and Marketing": 75,
+      "Human Resources": 75,
+      "Project and Business Operations": 75,
+      "Billing and Payments": 75,
+      "General Inquiry": 75,
+      "Customer Complaints": 75
+    },
+    "missing_values": {
+      "id": 0,
+      "subject": 0,
+      "body": 0,
+      "priority": 0
+    },
+    "duplicate_record_count": 0,
+    "duplicate_email_id_count": 0,
+    "duplicate_text_pair_count": 0,
+    "invalid_priority_labels": [],
+    "errors": []
+  }
+}

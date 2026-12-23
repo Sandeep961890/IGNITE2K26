@@ -1,0 +1,136 @@
+{
+  "model_version": "email-classifier-1.0.0",
+  "training_timestamp": "2026-12-22T12:33:37.437344+00:00",
+  "training_dataset": "S:\\Intelligent-Email-Intelligence\\data\\processed\\validated_emails.csv",
+  "training_dataset_size": 600,
+  "training_rows": 480,
+  "test_rows": 120,
+  "categories": [
+    "General Inquiry",
+    "Technical Support",
+    "Billing and Payments",
+    "Sales and Marketing",
+    "Human Resources",
+    "Customer Complaints",
+    "Meeting and Scheduling",
+    "Project and Business Operations"
+  ],
+  "random_seed": 42,
+  "test_size": 0.2,
+  "class_weight": null,
+  "evaluation_metrics": {
+    "accuracy": 1.0,
+    "precision_macro": 1.0,
+    "precision_weighted": 1.0,
+    "recall_macro": 1.0,
+    "recall_weighted": 1.0,
+    "f1_macro": 1.0,
+    "f1_weighted": 1.0
+  },
+  "feature_parameters": {
+    "stop_words": "English stop words, retaining negations",
+    "ngram_range": [
+      1,
+      2
+    ],
+    "max_features": 20000,
+    "min_df": 2,
+    "max_df": 0.98
+  },
+  "evaluation": {
+    "accuracy": 1.0,
+    "precision_macro": 1.0,
+    "precision_weighted": 1.0,
+    "recall_macro": 1.0,
+    "recall_weighted": 1.0,
+    "f1_macro": 1.0,
+    "f1_weighted": 1.0,
+    "classification_report": {
+      "General Inquiry": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 15.0
+      },
+      "Technical Support": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 15.0
+      },
+      "Billing and Payments": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 15.0
+      },
+      "Sales and Marketing": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 15.0
+      },
+      "Human Resources": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 15.0
+      },
+      "Customer Complaints": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 15.0
+      },
+      "Meeting and Scheduling": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 15.0
+      },
+      "Project and Business Operations": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 15.0
+      },
+      "accuracy": 1.0,
+      "macro avg": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 120.0
+      },
+      "weighted avg": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 120.0
+      }
+    }
+  },
+  "dataset_inspection": {
+    "row_count": 600,
+    "category_distribution": {
+      "General Inquiry": 75,
+      "Technical Support": 75,
+      "Billing and Payments": 75,
+      "Sales and Marketing": 75,
+      "Human Resources": 75,
+      "Customer Complaints": 75,
+      "Meeting and Scheduling": 75,
+      "Project and Business Operations": 75
+    },
+    "missing_values": {
+      "id": 0,
+      "external_email_id": 0,
+      "subject": 0,
+      "body": 0,
+      "category": 0
+    },
+    "duplicate_record_count": 0,
+    "duplicate_email_id_count": 0,
+    "duplicate_text_pair_count": 0,
+    "errors": []
+  }
+}

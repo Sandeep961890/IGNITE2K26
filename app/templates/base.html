@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101828">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{{ page_title }} - Intelligent Email Intelligence</title>
+  <script>
+    (() => {
+      try {
+        const savedTheme = localStorage.getItem("iei-theme");
+        if (savedTheme === "light" || savedTheme === "dark") {
+          document.documentElement.dataset.theme = savedTheme;
+        }
+      } catch (_error) {
+        // The default light theme remains available when browser storage is disabled.
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body{% if auth_page %} class="auth-layout"{% endif %}>
+  {% from "_icons.html" import icon %}
+  {% if auth_page %}
+  <button class="icon-button theme-toggle auth-theme-toggle" type="button"
+          aria-label="Switch to dark theme" aria-pressed="false" data-theme-toggle>
+    <span data-theme-icon="light">{{ icon("sun", 18) }}</span>
+    <span data-theme-icon="dark" hidden>{{ icon("moon", 18) }}</span>
+  </button>
+  {% endif %}
+  <div class="app-shell">
+    <div class="sidebar-backdrop" data-sidebar-close></div>
+    <aside class="sidebar" id="app-sidebar" aria-label="Main navigation">
+      <a class="brand" href="{{ url_for('dashboard.overview') }}">
+        <span class="brand-mark">{{ icon("mail", 20) }}</span>
+        <span class="brand-name">Intelligent Email<span>Intelligence platform</span></span>
+      </a>
+
+      <div class="sidebar-section-label">WORKSPACE</div>
+      <nav class="primary-nav">
+        {% set nav_items = [
+          ("dashboard.overview", "Overview", "overview", "overview", ""),
+          ("dashboard.inbox", "Email Inbox", "inbox", "inbox", ""),
+          ("dashboard.action_items_page", "Action Items", "check", "actions", ""),
+          ("conversations.conversation_list_page", "Conversations", "layers", "conversations", ""),
+          ("dashboard.classification", "AI Classification", "sparkles", "classification", ""),
+          ("dashboard.priority_management", "Priority Management", "priority", "priority", ""),
+          ("dashboard.department_routing", "Department Routing", "routing", "routing", ""),
+          ("dashboard.analytics", "Analytics", "analytics", "analytics", ""),
+          ("dashboard.settings", "Gmail Integration", "mail", "gmail", "gmail")
+        ] %}
+        {% for endpoint, label, glyph, key, section in nav_items %}
+        <a class="nav-link{% if active_nav == key %} is-active{% endif %}"
+           href="{{ url_for(endpoint, section=section) if section else url_for(endpoint) }}{% if section %}#gmail-settings{% endif %}"
+           {% if active_nav == key %}aria-current="page"{% endif %}>
+          {{ icon(glyph) }}<span>{{ label }}</span>
+          {% if key == "inbox" and stats.pending %}<span class="nav-count">{{ stats.pending }}</span>{% endif %}
+        </a>
+        {% endfor %}
+      </nav>
+
+      <div class="sidebar-bottom">
+        <a class="nav-link{% if active_nav == 'settings' %} is-active{% endif %}"
+           href="{{ url_for('dashboard.settings') }}" {% if active_nav == "settings" %}aria-current="page"{% endif %}>
+          {{ icon("settings") }}<span>Settings</span>
+        </a>
+        {% if current_user.is_authenticated %}
+        <form class="sidebar-auth-form" method="post" action="{{ url_for('auth.logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="nav-link sidebar-auth-button" type="submit">
+            {{ icon("settings") }}<span>Sign out</span>
+          </button>
+        </form>
+        <div class="sidebar-profile">
+          <span class="avatar avatar-sidebar">{{ (current_user.full_name or current_user.username)[:2]|upper }}</span>
+          <span class="profile-copy"><strong>{{ current_user.full_name or current_user.username }}</strong><small>{{ "Administrator" if current_user.is_admin else "Signed-in user" }}</small></span>
+          <span class="profile-indicator" aria-label="Connected"></span>
+        </div>
+        {% else %}
+        <a class="nav-link" href="{{ url_for('auth.login') }}">
+          {{ icon("users") }}<span>Sign in</span>
+        </a>
+        <a class="nav-link" href="{{ url_for('auth.signup') }}">
+          {{ icon("users") }}<span>Sign up</span>
+        </a>
+        <div class="sidebar-profile">
+          <span class="avatar avatar-sidebar">IE</span>
+          <span class="profile-copy"><strong>Guest workspace</strong><small>Limited read-only access</small></span>
+          <span class="profile-indicator" aria-label="Connected"></span>
+        </div>
+        {% endif %}
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar">
+        <button class="icon-button mobile-menu-button" type="button"
+                aria-label="Open navigation" aria-controls="app-sidebar"
+                aria-expanded="false" data-sidebar-toggle>
+          {{ icon("menu", 20) }}
+        </button>
+        <div class="topbar-title">
+          <p class="eyebrow">INTELLIGENT EMAIL INTELLIGENCE</p>
+          <h1>{{ page_title }}</h1>
+        </div>
+        <form class="global-search" action="{{ url_for('dashboard.inbox') }}" method="get" role="search"
+              {% if active_nav in ("overview", "analytics", "actions") %}data-dashboard-global-search-form{% endif %}>
+          {{ icon("search", 18) }}
+          <input type="search" name="q" value="{{ search_value }}"
+                 placeholder="Search emails..." aria-label="Search emails"
+                 {% if active_nav in ("overview", "analytics", "actions") %}data-dashboard-global-search{% endif %}>
+          <kbd>Enter</kbd>
+        </form>
+        <div class="topbar-actions">
+          <button class="icon-button theme-toggle" type="button"
+                  aria-label="Switch to dark theme" aria-pressed="false" data-theme-toggle>
+            <span data-theme-icon="light">{{ icon("sun", 18) }}</span>
+            <span data-theme-icon="dark" hidden>{{ icon("moon", 18) }}</span>
+          </button>
+          <span class="current-date">{{ current_date }}</span>
+          <div class="notification-wrap">
+            <button class="icon-button notification-button" type="button"
+                    aria-label="Notifications" aria-expanded="false" data-notification-toggle>
+              {{ icon("bell", 19) }}
+              {% if stats.pending %}<span class="notification-dot"></span>{% endif %}
+            </button>
+            <div class="notification-popover" data-notification-panel hidden>
+              <div class="popover-heading"><strong>Workspace updates</strong><span>{{ stats.pending }}</span></div>
+              {% if stats.pending %}
+              <p>{{ stats.pending }} email{{ "s" if stats.pending != 1 }} waiting for analysis.</p>
+              {% else %}
+              <p>You're all caught up. New database activity will appear here.</p>
+              {% endif %}
+            </div>
+          </div>
+          {% if current_user.is_authenticated %}
+          <details class="profile-menu">
+            <summary class="avatar avatar-header" aria-label="Open profile menu">{{ (current_user.full_name or current_user.username)[:2]|upper }}</summary>
+            <div class="profile-popover">
+              <strong>{{ current_user.full_name or current_user.username }}</strong>
+              <small>{{ current_user.email }}</small>
+              <small>{{ "Administrator" if current_user.is_admin else "Signed-in user" }}</small>
+              <a href="{{ url_for('dashboard.settings') }}">Settings</a>
+              <form method="post" action="{{ url_for('auth.logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit">Sign out</button>
+              </form>
+            </div>
+          </details>
+          {% else %}
+          <a class="button button-outline button-small header-signin" href="{{ url_for('auth.login') }}">Sign in</a>
+          <a class="button button-primary button-small header-signup" href="{{ url_for('auth.signup') }}">Sign up</a>
+          {% endif %}
+        </div>
+      </header>
+
+      <main class="page-content">
+        {% block content %}{% endblock %}
+        <footer class="app-footer">
+          <span>{{ "Authenticated workspace" if current_user.is_authenticated else "Guest access" }}</span>
+          <span class="footer-status"><i></i> Connected to SQLite</span>
+        </footer>
+      </main>
+    </div>
+  </div>
+  {% if current_user.is_authenticated %}
+  <section class="ai-assistant-widget" data-ai-assistant aria-label="IEI AI assistant">
+    <button class="ai-assistant-launcher" type="button" data-ai-launcher
+            aria-expanded="false" aria-controls="ai-assistant-panel">
+      <span class="ai-assistant-launcher-icon" aria-hidden="true">{{ icon("sparkles", 18) }}</span>
+      <span>IEI AI</span>
+    </button>
+    <div class="ai-assistant-panel" id="ai-assistant-panel" data-ai-panel hidden>
+      <header class="ai-assistant-header">
+        <div>
+          <span class="ai-assistant-kicker">LOCAL OLLAMA</span>
+          <h2>IEI AI</h2>
+        </div>
+        <div class="ai-assistant-header-actions">
+          <span class="ai-model-status" data-ai-status>
+            <i></i><span>Checking</span>
+          </span>
+          <button class="ai-icon-button" type="button" data-ai-new aria-label="New conversation" title="New conversation">
+            {{ icon("sparkles", 16) }}
+          </button>
+          <button class="ai-icon-button" type="button" data-ai-close aria-label="Close IEI AI" title="Close">
+            {{ icon("close", 16) }}
+          </button>
+        </div>
+      </header>
+      <div class="ai-assistant-welcome" data-ai-welcome>
+        <h3>How can I help?</h3>
+        <p>Ask about emails, priorities, conversations, actions, or analytics.</p>
+      </div>
+      <div class="ai-assistant-prompts" data-ai-prompts>
+        <button type="button" data-ai-prompt="Summarize my recent emails">Summarize my recent emails</button>
+        <button type="button" data-ai-prompt="Show my high-priority emails">Show high-priority emails</button>
+        <button type="button" data-ai-prompt="Find pending action items">Find pending action items</button>
+        <button type="button" data-ai-prompt="Show urgent emails">Show urgent emails</button>
+        <button type="button" data-ai-prompt="Explain my email analytics">Explain my email analytics</button>
+        <button type="button" data-ai-prompt="Summarize a conversation">Summarize a conversation</button>
+      </div>
+      <div class="ai-assistant-messages" data-ai-messages aria-live="polite">
+        <div class="ai-message ai-message-assistant">
+          <span class="ai-message-role">IEI AI</span>
+          <p>How can I help with your emails today?</p>
+          <time>Now</time>
+        </div>
+      </div>
+      <form class="ai-assistant-compose" data-ai-form>
+        <label class="sr-only" for="ai-assistant-input">Message IEI AI</label>
+        <textarea id="ai-assistant-input" data-ai-input rows="2"
+                  maxlength="4000" placeholder="Ask about your emails..." required></textarea>
+        <button type="submit" data-ai-send aria-label="Send message">{{ icon("arrow", 18) }}</button>
+      </form>
+      <div class="ai-assistant-footer">
+        <button type="button" data-ai-clear>Clear conversation</button>
+        <span data-ai-model>llava-llama3:8b</span>
+      </div>
+    </div>
+  </section>
+  <script src="{{ url_for('static', filename='js/assistant.js') }}" defer></script>
+  {% endif %}
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/dashboard-filters.js') }}" defer></script>
+  {% block page_scripts %}{% endblock %}
+  {% if charts_enabled %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="{{ url_for('static', filename='js/charts.js') }}" defer></script>
+  {% endif %}
+</body>
+</html>

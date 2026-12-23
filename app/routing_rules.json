@@ -1,0 +1,117 @@
+{
+  "minimum_category_confidence": 0.55,
+  "category_to_department": {
+    "General Inquiry": "Administration",
+    "Technical Support": "IT Support",
+    "Billing and Payments": "Finance",
+    "Sales and Marketing": "Sales",
+    "Human Resources": "Human Resources",
+    "Customer Complaints": "Customer Relations",
+    "Meeting and Scheduling": "Administration",
+    "Project and Business Operations": "Operations"
+  },
+  "next_actions": {
+    "General Inquiry": {
+      "matches": [
+        {
+          "any_terms": ["refund", "incorrect charge"],
+          "action": "Identify the responsible team and review the billing question."
+        },
+        {
+          "any_terms": ["information", "clarification", "question"],
+          "action": "Review the question and prepare an appropriate response."
+        }
+      ],
+      "default": "Review the inquiry and identify the responsible team."
+    },
+    "Technical Support": {
+      "matches": [
+        {
+          "any_terms": ["outage", "unavailable", "down", "cannot access"],
+          "action": "Check system availability and investigate the reported service issue."
+        },
+        {
+          "any_terms": ["error", "bug", "failed", "failure"],
+          "action": "Investigate the reported technical issue and identify its cause."
+        }
+      ],
+      "default": "Investigate the reported technical issue."
+    },
+    "Billing and Payments": {
+      "matches": [
+        {
+          "all_terms": ["payment", "failed"],
+          "action": "Investigate the payment failure and verify the transaction status."
+        },
+        {
+          "any_terms": ["invoice", "invoice number"],
+          "action": "Review the invoice details and verify the payment status."
+        },
+        {
+          "any_terms": ["payment", "paid", "transfer", "refund"],
+          "action": "Verify the payment status and identify the required follow-up."
+        }
+      ],
+      "default": "Review the billing request and verify the relevant account details."
+    },
+    "Sales and Marketing": {
+      "matches": [
+        {
+          "any_terms": ["demo", "product information", "proposal"],
+          "action": "Review the customer requirements and prepare relevant product information."
+        },
+        {
+          "any_terms": ["follow-up", "follow up"],
+          "action": "Review the customer requirements and prepare the requested follow-up."
+        }
+      ],
+      "default": "Review the customer requirements and identify a suitable next step."
+    },
+    "Human Resources": {
+      "matches": [
+        {
+          "any_terms": ["confidential", "salary", "medical", "disciplinary", "termination"],
+          "action": "Route the confidential matter to authorized Human Resources personnel."
+        },
+        {
+          "any_terms": ["leave", "benefits", "payroll", "employee"],
+          "action": "Review the employee request and check the relevant HR records."
+        }
+      ],
+      "default": "Review the employee request using authorized HR procedures."
+    },
+    "Customer Complaints": {
+      "matches": [
+        {
+          "any_terms": ["complaint", "dissatisfied", "unhappy", "escalation"],
+          "action": "Review the complaint details, investigate the issue, and prepare a customer follow-up."
+        }
+      ],
+      "default": "Review the complaint details and identify the appropriate customer follow-up."
+    },
+    "Meeting and Scheduling": {
+      "matches": [
+        {
+          "any_terms": ["availability", "calendar", "schedule", "meeting"],
+          "action": "Review the meeting request and check participant availability."
+        }
+      ],
+      "default": "Review the meeting request and identify suitable times to propose."
+    },
+    "Project and Business Operations": {
+      "matches": [
+        {
+          "any_terms": ["pending task", "project update", "milestone", "deliverable"],
+          "action": "Review the project update, identify pending tasks, and assign operational follow-up."
+        }
+      ],
+      "default": "Review the operational request and identify pending follow-up tasks."
+    }
+  },
+  "priority_handling": {
+    "Critical": "Immediate attention; recommend escalation.",
+    "High": "Place in the prioritized departmental queue.",
+    "Medium": "Use standard departmental processing.",
+    "Low": "Place in the routine departmental queue."
+  }
+}

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import priority_badge, status_badge %}
+
+{% block content %}
+<section class="page-intro inbox-intro">
+  <div><p class="section-kicker">EMAIL OPERATIONS</p><h2>Inbox</h2>
+    <p class="section-description">Browse stored sample-dataset and Gmail records. Gmail messages are visible only to the account owner.</p>
+  </div>
+  <span class="record-count">{{ pagination.total if pagination else 0 }} records</span>
+</section>
+
+<form class="card inbox-filter-bar" action="{{ url_for('dashboard.inbox') }}" method="get">
+  <label class="inbox-search">
+    {{ icon("search", 17) }}
+    <input type="search" name="q" value="{{ active_search }}" placeholder="Search sender, subject or content" aria-label="Search inbox">
+  </label>
+  <label class="sr-only" for="inbox-category">Filter by category</label>
+  <select id="inbox-category" name="category">
+    <option value="">All categories</option>
+    {% for category in categories %}<option value="{{ category }}" {% if active_category == category %}selected{% endif %}>{{ category }}</option>{% endfor %}
+  </select>
+  <label class="sr-only" for="inbox-priority">Filter by priority</label>
+  <select id="inbox-priority" name="priority">
+    <option value="">All priorities</option>
+    {% for priority in priorities %}<option value="{{ priority }}" {% if active_priority == priority %}selected{% endif %}>{{ priority }}</option>{% endfor %}
+  </select>
+  <label class="sr-only" for="inbox-source">Filter by source</label>
+  <select id="inbox-source" name="source">
+    <option value="">All email sources</option>
+    <option value="CSV" {% if active_source == "CSV" %}selected{% endif %}>Sample Dataset</option>
+    <option value="Gmail" {% if active_source == "Gmail" %}selected{% endif %}>Gmail</option>
+  </select>
+  <button class="button button-primary button-small" type="submit">Apply filters</button>
+</form>
+
+<section class="inbox-layout">
+  <article class="card inbox-list-card">
+    <div class="inbox-list-heading"><div><strong>Messages</strong><span>{{ pagination.total if pagination else 0 }} total</span></div>
+      <span class="inbox-sort">Newest first</span>
+    </div>
+    {% if current_user.is_authenticated %}
+    <div class="inbox-bulk-actions">
+      <button class="button button-outline button-small" type="button" data-intelligence-batch>
+        Process selected
+      </button>
+      <button class="button button-primary button-small" type="button" data-intelligence-pending>
+        Process pending
+      </button>
+    </div>
+    <p class="intelligence-batch-status" data-intelligence-batch-status role="status" aria-live="polite" hidden></p>
+    {% endif %}
+    <div class="inbox-list">
+      {% for email in emails %}
+      <div class="inbox-selectable-item">
+        {% if current_user.is_authenticated %}
+        <input type="checkbox" value="{{ email.id }}" aria-label="Select email {{ email.subject or 'without subject' }}" data-intelligence-email-select>
+        {% endif %}
+        <a class="inbox-item{% if selected_detail and selected_detail.email.id == email.id %} is-selected{% endif %}"
+           href="{{ url_for('dashboard.inbox', q=active_search, category=active_category, priority=active_priority, source=active_source, page=pagination.page, email=email.id) }}">
+          <span class="inbox-item-top"><span class="inbox-sender">{{ email.sender }}</span><time>{{ email.received_at.strftime("%b %d") if email.received_at else "" }}</time></span>
+          <span class="inbox-subject">{{ email.subject or "(No subject)" }}</span>
+          <span class="inbox-item-bottom"><span class="inbox-category">{{ email.category or "Unclassified" }}</span><span class="inbox-source-tag">{{ "Gmail" if email.source == "Gmail" else "Sample Dataset" }}</span>{{ priority_badge(email.priority or "Unassigned") }}{{ status_badge(email.processing_status) }}</span>
+        </a>
+      </div>
+      {% else %}
+      <div class="inbox-zero-state"><span class="zero-icon">{{ icon("inbox", 24) }}</span>
+        <strong>No email records found</strong>
+        <p>{% if active_search or active_category or active_priority or active_source %}Try adjusting the search or filters.{% else %}Import the sample CSV into the database or connect Gmail from Settings.{% endif %}</p>
+        {% if not active_search and not active_category and not active_priority and not active_source %}
+        <code>python -m scripts.import_sample_emails</code>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% if pagination and pagination.pages > 1 %}
+    <div class="inbox-pagination">
+      {% if pagination.has_prev %}<a href="{{ url_for('dashboard.inbox', q=active_search, category=active_category, priority=active_priority, source=active_source, page=pagination.prev_num) }}">Previous</a>{% else %}<span>Previous</span>{% endif %}
+      <small>Page {{ pagination.page }} of {{ pagination.pages }}</small>
+      {% if pagination.has_next %}<a href="{{ url_for('dashboard.inbox', q=active_search, category=active_category, priority=active_priority, source=active_source, page=pagination.next_num) }}">Next</a>{% else %}<span>Next</span>{% endif %}
+    </div>
+    {% endif %}
+  </article>
+
+  <article class="card inbox-detail-card">
+    {% if selected_detail %}
+      {% set email = selected_detail.email %}
+      <div class="detail-card-top"><span class="section-kicker">MESSAGE DETAIL</span>{{ status_badge(email.processing_status) }}</div>
+      <h3 class="inbox-detail-subject">{{ email.subject or "(No subject)" }}</h3>
+      <div class="detail-sender">
+        <span class="avatar sender-avatar">{{ email.sender[:1]|upper }}</span>
+        <div><strong>{{ email.sender }}</strong><span>To {{ email.recipient }}</span></div>
+        <time>{{ email.received_at.strftime("%b %d, %Y at %H:%M") if email.received_at else "Date unavailable" }}</time>
+      </div>
+      <div class="inbox-message-body">{{ email.body or "No message body was stored." }}</div>
+      <div class="detail-quick-facts">
+        <div><span>Stored category</span><strong>{{ email.category or "Not assigned" }}</strong></div>
+        <div><span>Stored priority</span><strong>{{ priority_badge(email.priority or "Unassigned") }}</strong></div>
+        <div><span>Recommended department</span><strong>{{ selected_detail.recommended_department or "Not assigned" }}</strong></div>
+        <div><span>Analysis status</span><strong>{{ email.processing_status }}</strong></div>
+      </div>
+      <a class="button button-outline detail-open-button" href="{{ url_for('dashboard.email_detail', email_id=email.id) }}">Open full details {{ icon("arrow", 15) }}</a>
+    {% else %}
+      <div class="inbox-detail-empty"><span class="zero-icon">{{ icon("mail", 25) }}</span><strong>Select an email to inspect it</strong><p>Stored message content and analysis status will appear here.</p></div>
+    {% endif %}
+  </article>
+</section>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/email-intelligence.js') }}" defer></script>
+{% endblock %}

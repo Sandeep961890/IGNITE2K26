@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import priority_badge, status_badge %}
+
+{% block content %}
+<div class="detail-back-row">
+  <a class="back-link" href="{{ url_for('conversations.conversation_list_page') }}">{{ icon("arrow", 15) }} Back to conversations</a>
+  <span class="detail-id">THREAD | {{ conversation.conversation_id }}</span>
+</div>
+
+<section class="card conversation-detail-heading">
+  <div class="detail-card-top"><span class="section-kicker">DETECTED CONVERSATION</span>{{ status_badge(conversation.conversation_status) }}</div>
+  <h2>{{ conversation.normalized_subject or "(No subject)" }}</h2>
+  <p>{{ conversation.participant_addresses|join(", ") or "Participants unavailable" }}</p>
+  <div class="conversation-detail-facts">
+    <span>{{ conversation.email_count }} email{{ "" if conversation.email_count == 1 else "s" }}</span>
+    <span>First: {{ conversation.first_received_at|replace("T", " ")|truncate(16, true, "") if conversation.first_received_at else "Date unavailable" }}</span>
+    <span>Latest: {{ conversation.last_received_at|replace("T", " ")|truncate(16, true, "") if conversation.last_received_at else "Date unavailable" }}</span>
+    <span>Matched by {{ conversation.detection_method|replace("_", " ") }}</span>
+  </div>
+</section>
+
+{% if conversation.matching_evidence %}
+<section class="card conversation-evidence-card">
+  <h3>Matching evidence</h3>
+  {% for evidence in conversation.matching_evidence %}
+  <div class="conversation-evidence-item">
+    <strong>Email {{ evidence.email_ids|join(" and ") }}</strong>
+    <span>{{ evidence.matching_evidence|join(" ") }}</span>
+    {% if evidence.similarity_score is not none %}<small>Combined similarity: {{ "%.2f"|format(evidence.similarity_score) }}</small>{% endif %}
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="conversation-timeline-section">
+  <div class="conversation-timeline-heading"><div><p class="section-kicker">CHRONOLOGICAL VIEW</p><h3>Email timeline</h3></div></div>
+  <div class="conversation-timeline">
+    {% for email in conversation.emails %}
+    <article class="card conversation-email-card">
+      <span class="timeline-marker">{{ loop.index }}</span>
+      <div class="conversation-email-top">
+        <div><strong>{{ email.sender }}</strong><span>to {{ email.recipient }}</span></div>
+        <time>{{ email.received_at|replace("T", " ")|truncate(16, true, "") if email.received_at else "Date unavailable" }}</time>
+      </div>
+      <h4>{{ email.subject }}</h4>
+      <div class="conversation-email-badges">
+        {{ priority_badge(email.priority or "Unassigned") }}
+        <span class="conversation-category-badge">{{ email.category or "Unclassified" }}</span>
+      </div>
+      <p class="conversation-email-preview">{{ email.body_preview or "No message body was stored." }}</p>
+      {% if email.action_items %}
+      <div class="conversation-actions"><strong>Extracted action items</strong>
+        <ul>{% for action in email.action_items %}<li>{{ action.action_text }}</li>{% endfor %}</ul>
+      </div>
+      {% endif %}
+      <a class="conversation-open-email" href="{{ url_for('dashboard.email_detail', email_id=email.id) }}">Open email details {{ icon("arrow", 14) }}</a>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

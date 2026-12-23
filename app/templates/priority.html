@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import priority_badge %}
+
+{% block content %}
+<section class="page-intro">
+  <div><p class="section-kicker">TRIAGE</p><h2>Priority management</h2>
+    <p class="section-description">Review stored critical and high priority labels. Labels are shown as saved; no priority model runs here.</p>
+  </div>
+  <span class="read-only-pill">{{ icon("priority", 15) }} {{ emails|length }} shown</span>
+</section>
+<section class="card table-card">
+  <div class="table-title-row"><div><h3>Needs attention</h3><p>Latest critical and high priority email records</p></div>
+    <a class="subtle-link" href="{{ url_for('dashboard.inbox') }}">All inbox records {{ icon("arrow", 15) }}</a>
+  </div>
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead><tr><th>Sender</th><th>Subject</th><th>Category</th><th>Priority</th><th>Received</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for email in emails %}
+        <tr>
+          <td><span class="sender-cell">{{ email.sender }}</span></td>
+          <td class="subject-cell">{{ email.subject or "(No subject)" }}</td>
+          <td><span class="category-text">{{ email.category or "Unclassified" }}</span></td>
+          <td>{{ priority_badge(email.priority) }}</td>
+          <td class="date-cell">{{ email.received_at.strftime("%b %d, %Y") if email.received_at else "-" }}</td>
+          <td><a class="row-action" href="{{ url_for('dashboard.email_detail', email_id=email.id) }}">Review {{ icon("chevron", 14) }}</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6"><div class="table-zero-state"><span>{{ icon("check", 22) }}</span><strong>No high-priority records</strong><p>Critical and high stored email labels will appear here.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

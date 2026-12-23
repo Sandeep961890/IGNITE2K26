@@ -1,0 +1,276 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import priority_badge, status_badge %}
+
+{% block content %}
+<div class="detail-back-row">
+  <a class="back-link" href="{{ url_for('dashboard.inbox') }}">{{ icon("arrow", 15) }} Back to inbox</a>
+  <span class="detail-id">EMAIL | {{ email.id }}</span>
+</div>
+
+<section class="detail-page-grid">
+  <article class="card detail-main-card">
+    <div class="detail-card-top"><span class="section-kicker">EMAIL RECORD</span>{{ status_badge(email.processing_status) }}</div>
+    <h2 class="detail-page-subject">{{ email.subject or "(No subject)" }}</h2>
+    <div class="detail-sender detail-page-sender">
+      <span class="avatar sender-avatar">{{ email.sender[:1]|upper }}</span>
+      <div><strong>{{ email.sender }}</strong><span>To {{ email.recipient }}</span></div>
+      <time>{{ email.received_at.strftime("%A, %b %d, %Y at %H:%M") if email.received_at else "Date unavailable" }}</time>
+    </div>
+    <div class="email-meta-strip">
+      <div><span>Source</span><strong>{{ email.source }}</strong></div>
+      <div><span>Received</span><strong>{{ email.received_at.strftime("%b %d, %Y") if email.received_at else "-" }}</strong></div>
+      <div><span>Current status</span><strong>{{ email.status or "New" }}</strong></div>
+    </div>
+    <div class="email-full-body">{{ email.body or "No message body was stored." }}</div>
+  </article>
+
+  <aside class="detail-analysis-column">
+    <article class="card analysis-card pipeline-controls"
+             data-intelligence-panel
+             data-email-id="{{ email.id }}"
+             data-status-url="{{ url_for('intelligence.processing_status', email_id=email.id) }}">
+      <div class="card-heading"><div><h3>Unified AI pipeline</h3><p>Classification, urgency, NLP, conversations, and routing</p></div>{{ icon("sparkles", 19) }}</div>
+      <div class="pipeline-controls-actions">
+        {% if current_user.is_authenticated %}
+        <button class="button button-primary button-small" type="button" data-intelligence-process
+                data-endpoint="{{ url_for('intelligence.process_one', email_id=email.id) }}"
+                data-reprocess="{{ 'true' if email.processing_status in ('Completed', 'Partially Completed', 'Failed') else 'false' }}"
+                {% if email.processing_status == "Processing" %}disabled{% endif %}>
+          {{ "Processing…" if email.processing_status == "Processing" else "Reprocess email" if email.processing_status in ("Completed", "Partially Completed", "Failed") else "Process email" }}
+        </button>
+        <button class="button button-outline button-small" type="button" data-intelligence-refresh>Refresh status</button>
+        {% endif %}
+      </div>
+      <p class="pipeline-message" data-intelligence-status role="status" aria-live="polite">
+        Current state: {{ email.processing_status }}
+      </p>
+      <ul class="pipeline-stage-list" data-intelligence-stages>
+        {% for stage, detail in processing_stages.items() %}
+        <li><span>{{ stage|replace("_", " ")|title }}</span><strong>{{ detail.status|title }}{% if detail.error %} · {{ detail.error }}{% endif %}</strong></li>
+        {% else %}
+        <li><span>Pipeline stages</span><strong>Not started</strong></li>
+        {% endfor %}
+      </ul>
+    </article>
+
+    {% if pipeline_analysis %}
+    <article class="card analysis-card">
+      <div class="card-heading"><div><h3>Unified analysis results</h3><p>Results from the most recent pipeline run</p></div>{{ icon("check", 19) }}</div>
+      <div class="pipeline-result-grid">
+        <div><span>Predicted category</span><strong>{{ pipeline_analysis.predicted_category or "Not provided" }}</strong></div>
+        <div><span>Category confidence</span><strong>{{ "%.1f"|format(pipeline_analysis.category_confidence * 100) ~ "%" if pipeline_analysis.category_confidence is not none else "Not provided" }}</strong></div>
+        <div><span>Predicted priority</span><strong>{{ pipeline_analysis.predicted_priority or "Not provided" }}</strong></div>
+        <div><span>Priority confidence</span><strong>{{ "%.1f"|format(pipeline_analysis.priority_confidence * 100) ~ "%" if pipeline_analysis.priority_confidence is not none else "Not provided" }}</strong></div>
+        <div><span>Urgency score</span><strong>{{ "%.0f"|format(pipeline_analysis.urgency_score) ~ " / 100" if pipeline_analysis.urgency_score is not none else "Not provided" }}</strong></div>
+        <div><span>Conversation</span><strong>{{ conversation_id or "No match" }}</strong></div>
+      </div>
+      {% if urgency_result and urgency_result.explanation %}
+      <p class="pipeline-result-copy">{{ urgency_result.explanation }}</p>
+      {% endif %}
+    </article>
+    {% endif %}
+
+    <article class="card analysis-card">
+      <div class="card-heading"><div><h3>Classification</h3><p>Saved analysis only</p></div>{{ icon("sparkles", 19) }}</div>
+      {% if analysis %}
+      <div class="analysis-result">
+        <span class="analysis-label">Predicted category</span><strong>{{ analysis.predicted_category or "Not provided" }}</strong>
+        <span class="analysis-label">Predicted priority</span><div>{{ priority_badge(analysis.predicted_priority or "Not provided") }}</div>
+        <span class="analysis-label">Category confidence</span><strong>{{ "%.1f"|format(analysis.category_confidence * 100) ~ "%" if analysis.category_confidence is not none else "Not provided" }}</strong>
+      </div>
+      {% else %}
+      <div class="pending-analysis"><span class="pending-icon">{{ icon("clock", 18) }}</span><div><strong>Analysis pending</strong><p>No AI prediction is generated or saved for this email.</p></div></div>
+      <div class="analysis-label-row"><span>Stored category</span><strong>{{ email.category or "Not assigned" }}</strong></div>
+      <div class="analysis-label-row"><span>Stored priority</span>{{ priority_badge(email.priority or "Unassigned") }}</div>
+      {% endif %}
+    </article>
+
+    <article class="card analysis-card urgency-analysis-card"
+             data-urgency-panel
+             data-email-id="{{ email.id }}"
+             data-subject="{{ email.subject or '' }}"
+             data-body="{{ email.body or '' }}">
+      <div class="card-heading"><div><h3>Urgency analysis</h3><p>Priority estimate with contextual evidence</p></div>{{ icon("clock", 19) }}</div>
+      {% if urgency_analysis %}
+      <div class="analysis-result">
+        <span class="analysis-label">Predicted priority</span><div data-urgency-priority>{{ priority_badge(urgency_analysis.predicted_priority or "Not provided") }}</div>
+        <span class="analysis-label">Urgency score</span><strong data-urgency-score>{{ "%.0f"|format(urgency_analysis.urgency_score) if urgency_analysis.urgency_score is not none else "Not provided" }} / 100</strong>
+        <span class="analysis-label">Explanation</span><p class="urgency-explanation" data-urgency-explanation>{{ urgency_result.explanation if urgency_result else urgency_analysis.urgency_reason or "No explanation was saved." }}</p>
+        <div class="urgency-review-warning" data-urgency-review {% if not urgency_result or not urgency_result.needs_human_review %}hidden{% endif %}>Human review recommended because the model and urgency evidence conflict or the model confidence is low.</div>
+      </div>
+      <div class="urgency-indicator-list" data-urgency-indicators>
+        {% if urgency_result and urgency_result.urgency_indicators %}
+        {% for indicator in urgency_result.urgency_indicators %}
+        <div class="urgency-indicator urgency-indicator-{{ indicator.priority|lower }}"><strong>{{ indicator.priority }}</strong><span>{{ indicator.explanation }} — “{{ indicator.phrase }}”</span></div>
+        {% endfor %}
+        {% else %}<p class="entity-empty">No contextual indicators were saved.</p>{% endif %}
+      </div>
+      {% else %}
+      <div class="pending-analysis urgency-empty" data-urgency-empty><span class="pending-icon">{{ icon("clock", 18) }}</span><div><strong>Urgency analysis pending</strong><p>Run an on-demand analysis to estimate priority and urgency. Results are saved to this email's analysis history.</p></div></div>
+      <div class="analysis-result" data-urgency-result hidden>
+        <span class="analysis-label">Predicted priority</span><div data-urgency-priority></div>
+        <span class="analysis-label">Urgency score</span><strong data-urgency-score></strong>
+        <span class="analysis-label">Explanation</span><p class="urgency-explanation" data-urgency-explanation></p>
+        <div class="urgency-review-warning" data-urgency-review hidden>Human review recommended because the model and urgency evidence conflict or the model confidence is low.</div>
+      </div>
+      <div class="urgency-indicator-list" data-urgency-indicators></div>
+      {% endif %}
+      <p class="urgency-api-error" data-urgency-error role="alert" hidden></p>
+      {% if priority_model_ready %}
+      <button class="button button-outline urgency-run-button" type="button" data-urgency-run>Analyze urgency</button>
+      {% else %}
+      <p class="urgency-model-missing">Train the priority model with <code>python -m scripts.train_priority_classifier</code>.</p>
+      {% endif %}
+      <p class="urgency-reliability-note">Model probabilities are estimates, not guarantees. Review urgent or conflicting cases.</p>
+    </article>
+
+    <article class="card analysis-card">
+      <div class="card-heading"><div><h3>Routing &amp; next step</h3><p>{{ department_basis }}</p></div>{{ icon("routing", 19) }}</div>
+      <div class="analysis-label-row"><span>Recommended department</span><strong>{{ recommended_department or "Needs manual review" }}</strong></div>
+      <div class="analysis-label-row"><span>Assigned department</span><strong>{{ assigned_department or "Not assigned" }}</strong></div>
+      <div class="analysis-label-row"><span>Suggested next action</span><strong class="detail-action-text">{{ recommended_action or "Review the email and select an appropriate next step." }}</strong></div>
+      <div class="analysis-label-row"><span>Routing reliability</span><strong>{{ routing_recommendation.routing_reliability|title }} · {{ "%.0f"|format(routing_recommendation.routing_confidence * 100) }}%</strong></div>
+      {% if routing_recommendation.requires_manual_review %}
+      <div class="routing-review-warning" role="status"><strong>Human review recommended</strong><p>{{ routing_recommendation.routing_reason }}</p></div>
+      {% endif %}
+      <h4 class="nlp-subheading">Why this route?</h4>
+      <p class="routing-reason">{{ routing_reason }}</p>
+      {% if routing_evidence %}
+      <ul class="routing-evidence-list">
+        {% for item in routing_evidence %}
+        <li><span>{{ item.source|replace("_", " ")|title }}</span><p>{{ item.detail }}</p></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="entity-empty">No supporting evidence is available yet.</p>{% endif %}
+      {% if workflow %}<div class="analysis-label-row"><span>Workflow status</span>{{ status_badge(workflow.workflow_status) }}</div>{% endif %}
+      {% if workflow and workflow.is_manually_overridden %}
+      <p class="manual-routing-note">This workflow has a manual override{% if workflow.manual_override_reason %}: {{ workflow.manual_override_reason }}{% endif %}.</p>
+      {% endif %}
+      {% if can_manage_workflows %}
+        {% if not workflow or workflow.workflow_status == "Completed" %}
+        <button class="button button-outline" type="button"
+                data-workflow-generate
+                data-endpoint="{{ url_for('routing_api.generate_routing_recommendation', email_id=email.id) }}">
+          {{ "Create follow-up workflow" if workflow else "Create workflow from recommendation" }}
+        </button>
+        <p class="routing-api-status" data-routing-generate-status role="status" aria-live="polite" hidden></p>
+        {% else %}
+        <form class="workflow-edit-form detail-workflow-form"
+              data-workflow-form
+              data-endpoint="{{ url_for('routing_api.update_workflow', workflow_id=workflow.id) }}"
+              data-initial-department="{{ workflow.assigned_department or '' }}"
+              data-initial-assignee="{{ workflow.assigned_to or '' }}"
+              data-initial-action="{{ workflow.recommended_action or '' }}"
+              data-initial-status="{{ workflow.workflow_status }}">
+          <h4>Manual workflow override</h4>
+          <label>Assigned department
+            <select name="assigned_department" required>
+              {% if workflow.assigned_department and workflow.assigned_department not in routing_departments %}
+              <option value="{{ workflow.assigned_department }}" selected>{{ workflow.assigned_department }} (current)</option>
+              {% endif %}
+              {% for department in routing_departments %}
+              <option value="{{ department }}" {% if workflow.assigned_department == department %}selected{% endif %}>{{ department }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>Assigned person
+            <select name="assigned_to">
+              <option value="">Unassigned</option>
+              {% for user in workflow_users %}
+              <option value="{{ user.id }}" {% if workflow.assigned_to == user.id %}selected{% endif %}>{{ user.username }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>Recommended next action
+            <textarea name="recommended_action" maxlength="2000" required>{{ workflow.recommended_action or recommended_action or "" }}</textarea>
+          </label>
+          <label>Workflow status
+            <select name="workflow_status">
+              {% for status in ("Pending", "In Progress", "Completed") %}
+              <option value="{{ status }}" {% if workflow.workflow_status == status %}selected{% endif %}>{{ status }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>Reason for manual change
+            <input name="reason" minlength="3" maxlength="1000" placeholder="Required when saving a change">
+          </label>
+          <button class="button button-outline" type="submit">Save audited changes</button>
+          <p class="workflow-edit-status" data-workflow-status role="status" aria-live="polite" hidden></p>
+        </form>
+        {% endif %}
+      {% endif %}
+    </article>
+
+    <article class="card analysis-card nlp-intelligence-card"
+             data-nlp-panel
+             data-email-id="{{ email.id }}"
+             data-subject="{{ email.subject or '' }}"
+             data-body="{{ email.body or '' }}"
+             data-received-at="{{ email.received_at.isoformat() if email.received_at else '' }}">
+      <div class="card-heading"><div><h3>NLP intelligence</h3><p>Information explicitly extracted from this message</p></div>{{ icon("layers", 19) }}</div>
+      {% if nlp_result and nlp_result.processing_status == "partial" %}
+      <p class="nlp-status-warning">{{ nlp_result.warnings|join(" ") }}</p>
+      {% endif %}
+      <div class="nlp-output" data-nlp-output>
+        {% if entities or (nlp_result and nlp_result.action_items) %}
+        <h4 class="nlp-subheading">Extracted entities</h4>
+        {% if entities %}
+        <ul class="entity-list">
+          {% for entity in entities %}
+          <li class="nlp-entity-item">
+            <span>{{ entity.entity_type }}</span>
+            <div><strong>{{ entity.entity_value }}</strong><small>{{ entity.source_text or entity.entity_value }} · {{ "spaCy NER" if entity.extraction_method == "spacy_ner" else "Regex extraction" if entity.extraction_method else "Previously stored" }}</small></div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}<p class="entity-empty">No entities were extracted.</p>{% endif %}
+        <h4 class="nlp-subheading">Requested actions</h4>
+        {% if nlp_result and nlp_result.action_items %}
+        <ul class="nlp-action-list">
+          {% for action in nlp_result.action_items %}
+          <li><span class="nlp-action-type">{{ action.action_type }}</span><p>{{ action.action_text }}</p>
+            {% if action.responsible_person %}<small>Explicitly addressed to {{ action.responsible_person }}</small>{% endif %}
+            {% if action.deadline %}<small>Deadline: {{ action.deadline.expression }}{% if action.deadline.normalized_date %} ({{ action.deadline.normalized_date }}){% else %} (unresolved){% endif %}</small>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}<p class="entity-empty">No requested actions were detected.</p>{% endif %}
+        {% else %}
+        <div class="entity-empty" data-nlp-empty>No NLP extraction has been saved for this email. Extracted values will be shown separately from inferred analysis.</div>
+        {% endif %}
+      </div>
+      <p class="nlp-api-error" data-nlp-error role="alert" hidden></p>
+      <button class="button button-outline nlp-run-button" type="button" data-nlp-run>Extract entities and actions</button>
+      <p class="nlp-reliability-note">Entities are extracted from source text; actions and deadlines are explicit phrase matches. No missing values are inferred.</p>
+    </article>
+
+    <article class="card analysis-card related-emails-card">
+      <div class="card-heading"><div><h3>Related emails</h3><p>Confirmed conversation membership</p></div>{{ icon("layers", 19) }}</div>
+      {% if related_emails %}
+      <ul class="related-email-list">
+        {% for related_email in related_emails %}
+        <li>
+          <a href="{{ url_for('dashboard.email_detail', email_id=related_email.id) }}">
+            <strong>{{ related_email.subject or "(No subject)" }}</strong>
+            <span>{{ related_email.sender }} · {{ related_email.received_at.strftime("%b %d, %Y") if related_email.received_at else "Date unavailable" }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      <a class="conversation-open-email" href="{{ url_for('conversations.conversation_detail_page', conversation_id=conversation_id) }}">View conversation {{ icon("arrow", 14) }}</a>
+      {% else %}
+      <div class="entity-empty">No confirmed conversation match is assigned to this email yet.</div>
+      <a class="conversation-open-email" href="{{ url_for('conversations.conversation_list_page') }}">Open Conversations to run detection {{ icon("arrow", 14) }}</a>
+      {% endif %}
+    </article>
+  </aside>
+</section>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/email-intelligence.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/urgency.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/nlp.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/routing.js') }}" defer></script>
+{% endblock %}

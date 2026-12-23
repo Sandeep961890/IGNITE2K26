@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block content %}
+<section class="auth-shell auth-shell-login">
+  <div class="auth-grid" aria-hidden="true"></div>
+  <div class="auth-orb auth-orb-one" aria-hidden="true"></div>
+  <div class="auth-orb auth-orb-two" aria-hidden="true"></div>
+  <main class="auth-browser" aria-labelledby="auth-title">
+    <header class="auth-browser-bar">
+      <span class="traffic-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="auth-browser-title">Intelligent Email Intelligence</span>
+    </header>
+    <div class="auth-browser-body">
+      <div class="auth-brand-lockup">
+        <span class="auth-brand-mark">{{ icon("mail", 20) }}</span>
+        <span>INTELLIGENT EMAIL <strong>INTELLIGENCE</strong></span>
+      </div>
+      <div class="auth-card login-card">
+        <p class="auth-kicker">SECURE WORKSPACE</p>
+        <h1 id="auth-title">Welcome back</h1>
+        <p class="auth-subtitle">Sign in to continue to your email intelligence workspace.</p>
+        {% if error_message %}
+        <p class="auth-error" role="alert" aria-live="polite">{{ error_message }}</p>
+        {% endif %}
+        <form method="post" action="{{ url_for('auth.login') }}" class="auth-form" data-auth-form>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ next_url }}">
+          <label for="login-identifier">Email Address</label>
+          <div class="auth-field">
+            {{ icon("mail", 18) }}
+            <input id="login-identifier" name="identifier" type="text" autocomplete="username"
+                   placeholder="you@example.com" required autofocus>
+          </div>
+          <label for="login-password">Password</label>
+          <div class="auth-field password-input">
+            {{ icon("lock", 18) }}
+            <input id="login-password" type="password" name="password"
+                   autocomplete="current-password" required>
+            <button class="password-toggle" type="button" data-password-toggle="login-password"
+                    aria-controls="login-password" aria-label="Show password">Show</button>
+          </div>
+          <div class="auth-options">
+            <label class="remember-option" for="remember-me">
+              <input id="remember-me" type="checkbox" name="remember_me">
+              <span>Remember me</span>
+            </label>
+          </div>
+          <button class="auth-submit" type="submit" data-auth-submit>
+            <span data-auth-submit-label>Sign In</span>
+          </button>
+        </form>
+        <p class="auth-switch">New to the workspace? <a href="{{ url_for('auth.signup', next=next_url) }}">Create an account</a></p>
+      </div>
+    </div>
+  </main>
+</section>
+{% endblock %}

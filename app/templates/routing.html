@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import priority_badge, status_badge %}
+
+{% block content %}
+<section class="page-intro">
+  <div><p class="section-kicker">TEAM WORKLOAD</p><h2>Department routing</h2>
+    <p class="section-description">Workload counts use stored email categories and active workflow assignments. Recommendations never change a manually assigned department.</p>
+  </div>
+  <span class="read-only-pill">{{ icon("users", 15) }} {{ departments|length }} departments</span>
+</section>
+
+<section class="routing-grid" aria-label="Department workload analytics">
+  {% for department in departments %}
+  <article class="card routing-card">
+    <div class="routing-card-icon">{{ icon("routing", 18) }}</div>
+    <div class="routing-card-title">
+      <h3>{{ department.department }}</h3>
+      <span>{{ department.email_count }} email{{ "s" if department.email_count != 1 }}</span>
+    </div>
+    <div class="routing-card-footer"><span>Pending workflows</span><strong>{{ department.pending_workflows }}</strong></div>
+    <div class="routing-metrics">
+      <span>Critical / High <strong>{{ department.critical_high_emails }}</strong></span>
+      <span>Completed <strong>{{ department.completed_workflows }}</strong></span>
+      <span>Avg. processing
+        <strong>{{ "%.1f"|format(department.average_processing_hours) ~ " h" if department.average_processing_hours is not none else "—" }}</strong>
+      </span>
+    </div>
+    <a class="routing-filter-link" href="{{ url_for('dashboard.department_routing', department=department.department) }}">View pending work {{ icon("arrow", 13) }}</a>
+  </article>
+  {% endfor %}
+</section>
+
+<section class="card routing-workload-card">
+  <div class="conversation-table-heading">
+    <div><h3>Pending departmental work</h3><p>Showing active assignments with saved routing recommendations.</p></div>
+    <form class="routing-filter-form" method="get" action="{{ url_for('dashboard.department_routing') }}">
+      <label for="routing-department-filter">Department</label>
+      <select id="routing-department-filter" name="department" onchange="this.form.submit()">
+        <option value="">All departments</option>
+        {% for department in departments %}
+        <option value="{{ department.department }}" {% if department_filter == department.department %}selected{% endif %}>{{ department.department }}</option>
+        {% endfor %}
+      </select>
+      {% if department_filter %}<a href="{{ url_for('dashboard.department_routing') }}">Clear filter</a>{% endif %}
+    </form>
+  </div>
+  {% if workflows %}
+  <div class="workflow-list">
+    {% for workflow in workflows %}
+    <article class="workflow-row">
+      <div class="workflow-row-summary">
+        <a href="{{ url_for('dashboard.email_detail', email_id=workflow.email_id) }}">
+          <strong>{{ workflow.email.subject or "(No subject)" }}</strong>
+          <span>{{ workflow.email.sender }} · {{ workflow.assigned_department or "Unassigned" }}</span>
+        </a>
+        <div class="workflow-row-badges">
+          {{ priority_badge(workflow.email.priority or "Unassigned") }}
+          {{ status_badge(workflow.workflow_status) }}
+        </div>
+        <p>{{ workflow.routing_reason or "No routing explanation was saved." }}</p>
+      </div>
+      {% if can_manage_workflows %}
+      <form class="workflow-edit-form" data-workflow-form
+            data-endpoint="{{ url_for('routing_api.update_workflow', workflow_id=workflow.id) }}"
+            data-initial-department="{{ workflow.assigned_department or '' }}"
+            data-initial-assignee="{{ workflow.assigned_to or '' }}"
+            data-initial-action="{{ workflow.recommended_action or '' }}"
+            data-initial-status="{{ workflow.workflow_status }}">
+        <div class="workflow-edit-grid">
+          <label>Department
+            <select name="assigned_department">
+              {% if workflow.assigned_department and workflow.assigned_department not in departments|map(attribute="department")|list %}
+              <option value="{{ workflow.assigned_department }}" selected>{{ workflow.assigned_department }} (current)</option>
+              {% endif %}
+              {% for department in departments if department.department != "Unassigned" %}
+              <option value="{{ department.department }}" {% if workflow.assigned_department == department.department %}selected{% endif %}>{{ department.department }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>Assigned person
+            <select name="assigned_to">
+              <option value="">Unassigned</option>
+              {% for user in workflow_users %}
+              <option value="{{ user.id }}" {% if workflow.assigned_to == user.id %}selected{% endif %}>{{ user.username }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>Next action
+            <input name="recommended_action" maxlength="2000" value="{{ workflow.recommended_action or '' }}" required>
+          </label>
+          <label>Status
+            <select name="workflow_status">
+              {% for status in ("Pending", "In Progress", "Completed") %}
+              <option value="{{ status }}" {% if workflow.workflow_status == status %}selected{% endif %}>{{ status }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="workflow-reason-field">Reason for manual change
+            <input name="reason" minlength="3" maxlength="1000" placeholder="Required when saving a change">
+          </label>
+          <button class="button button-outline" type="submit">Save workflow</button>
+        </div>
+        <p class="workflow-edit-status" data-workflow-status role="status" aria-live="polite" hidden></p>
+      </form>
+      {% else %}
+      <div class="workflow-readonly">
+        <span>Next action</span><p>{{ workflow.recommended_action or "No action recorded." }}</p>
+        <span>Assigned person</span><p>{{ workflow.assignee.username if workflow.assignee else "Unassigned" }}</p>
+      </div>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="conversation-empty">
+    <span class="zero-icon">{{ icon("routing", 24) }}</span>
+    <strong>No active workflows found</strong>
+    <p>Generate a routing recommendation from an email detail page to create a workflow. Completed assignments remain in the database.</p>
+  </div>
+  {% endif %}
+  {% if workflow_pagination and workflow_pagination.pages > 1 %}
+  <div class="inbox-pagination">
+    {% if workflow_pagination.has_prev %}<a href="{{ url_for('dashboard.department_routing', page=workflow_pagination.prev_num, department=department_filter) }}">Previous</a>{% else %}<span>Previous</span>{% endif %}
+    <small>Page {{ workflow_pagination.page }} of {{ workflow_pagination.pages }}</small>
+    {% if workflow_pagination.has_next %}<a href="{{ url_for('dashboard.department_routing', page=workflow_pagination.next_num, department=department_filter) }}">Next</a>{% else %}<span>Next</span>{% endif %}
+  </div>
+  {% endif %}
+</section>
+
+<p class="conversation-method-note">Averages use only completed workflows with valid creation and completion timestamps. Routing recommendations are explainable, category-led suggestions; manual updates are audited.</p>
+{% endblock %}
+
+{% block page_scripts %}
+{% if can_manage_workflows %}<script src="{{ url_for('static', filename='js/routing.js') }}" defer></script>{% endif %}
+{% endblock %}

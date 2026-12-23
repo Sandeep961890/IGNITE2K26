@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block content %}
+<section class="page-intro">
+  <div><p class="section-kicker">WORKSPACE CONFIGURATION</p><h2>Settings</h2>
+    <p class="section-description">Application access, stored database totals, and read-only Gmail integration.</p>
+  </div>
+</section>
+<section class="settings-grid">
+  <article class="card settings-card">
+    <div class="settings-card-heading">{{ icon("database", 19) }}<div><h3>Database</h3><p>Application storage</p></div></div>
+    <div class="settings-row"><span>Engine</span><strong>{{ database_type }}</strong></div>
+    <div class="settings-row"><span>Email records</span><strong>{{ database_email_count }}</strong></div>
+    <div class="settings-row"><span>Analysis records</span><strong>{{ database_analysis_count }}</strong></div>
+    <p class="settings-data-note">These are complete database totals. Dashboard metrics may be lower because existing HR and Gmail ownership restrictions limit visible records.</p>
+  </article>
+  <article class="card settings-card">
+    <div class="settings-card-heading">{{ icon("users", 19) }}<div><h3>Account and access</h3><p>Current application session</p></div></div>
+    <div class="settings-row"><span>Authentication</span><strong data-authentication-status>{{ "Signed in" if current_user.is_authenticated else "Guest (read-only)" }}</strong></div>
+    <div class="settings-row"><span>Current user</span><strong data-current-user>{{ (current_user.full_name or current_user.username) if current_user.is_authenticated else "Not signed in" }}</strong></div>
+    <div class="settings-row"><span>Gmail connection</span><span class="status-badge {{ 'status-processed' if gmail_status.connected else 'status-pending-analysis' }}" data-gmail-connection-label>{{ "Sign in to view" if not current_user.is_authenticated else ("Connected" if gmail_status.connected else "Not connected") }}</span></div>
+    <div class="settings-row"><span>Email classification</span><span class="status-badge status-pending-analysis">Available on demand</span></div>
+    <p class="settings-data-note">Email classification runs through the existing intelligence pipeline when requested; it does not require a Gmail connection.</p>
+  </article>
+</section>
+
+<section class="card gmail-settings-card" id="gmail-settings" aria-labelledby="gmail-settings-title">
+  <div class="settings-card-heading">{{ icon("mail", 19) }}<div><h3 id="gmail-settings-title">Gmail Integration</h3><p>Import inbox messages using Google’s read-only permission</p></div></div>
+  <p class="gmail-status-message" data-gmail-status role="status" aria-live="polite">Checking Gmail connection status...</p>
+  <div class="gmail-settings-facts">
+    <div><span>Connected account</span><strong data-gmail-address>{{ gmail_status.gmail_address or ("Sign in to view" if not current_user.is_authenticated else "Not connected") }}</strong></div>
+    <div><span>Last synchronization</span><strong data-gmail-last-sync>{{ gmail_status.last_sync_at or ("Sign in to view" if not current_user.is_authenticated else "Never") }}</strong></div>
+    <div><span>Imported messages</span><strong data-gmail-imported-count>{{ gmail_status.imported_emails }}</strong></div>
+    <div><span>Existing duplicates</span><strong data-gmail-skipped-count>{{ gmail_status.duplicates_skipped }}</strong></div>
+  </div>
+  <label class="gmail-process-option">
+    <input type="checkbox" data-gmail-process-new>
+    <span>Process newly imported messages with the existing intelligence services</span>
+  </label>
+  <div class="gmail-actions">
+    {% if current_user.is_authenticated %}
+    <a class="button button-primary gmail-connect-button" data-gmail-connect href="{{ url_for('gmail.connect_gmail') }}">{{ icon("mail", 18) }} Connect Gmail</a>
+    {% else %}
+    <a class="button button-primary" data-gmail-signin href="{{ url_for('auth.login', next=url_for('dashboard.settings', section='gmail') ~ '#gmail-settings') }}">Sign in to connect Gmail</a>
+    {% endif %}
+    <button class="button button-primary" data-gmail-sync type="button" disabled>Synchronize emails</button>
+    <button class="button button-outline" data-gmail-disconnect type="button" disabled>Disconnect Gmail</button>
+  </div>
+  <p class="gmail-sync-errors" data-gmail-errors hidden></p>
+  <div class="gmail-history" data-gmail-history hidden>
+    <h4>Recent synchronization history</h4>
+    <ul data-gmail-history-list></ul>
+  </div>
+  <p class="gmail-readonly-note">This integration only reads inbox messages and metadata. It never sends, replies, forwards, deletes, archives, or modifies Gmail messages, labels, or read status. Attachments are not downloaded.</p>
+</section>
+
+<section class="note-card">
+  <span class="note-icon">{{ icon("check", 18) }}</span>
+  <div><strong>Sample analytics never change database totals</strong><p>The sample preview is an explicit chart-only view. It does not add records or generate AI output.</p></div>
+</section>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/gmail-settings.js') }}" defer></script>
+{% endblock %}

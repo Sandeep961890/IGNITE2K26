@@ -1,0 +1,70 @@
+{% from "_icons.html" import icon %}
+{% if current_user.is_authenticated %}
+<section class="analytics-panel" data-analytics-root
+         data-api-url="{{ url_for('dashboard.analytics_api') }}">
+  <div class="analytics-mode-bar">
+    <div>
+      <span class="mode-indicator"></span>
+      <strong>Database analytics</strong>
+      <p data-analytics-notice>Charts reflect values stored in this SQLite database.</p>
+    </div>
+    <button class="button button-small button-outline" type="button" data-chart-refresh>
+      {{ icon("database", 15) }} Refresh
+    </button>
+  </div>
+
+  <div class="chart-grid">
+    <article class="card chart-card chart-card-category">
+      <div class="card-heading">
+        <div><h3>Category distribution</h3><p>Email volume by stored category</p></div>
+        <span class="chart-chip">CATEGORIES</span>
+      </div>
+      <div class="chart-wrap"><canvas id="category-chart" role="img" aria-label="Email category distribution"></canvas>
+        <p class="chart-empty" data-chart-empty="categories" hidden>No categorized emails yet.</p>
+      </div>
+    </article>
+    <article class="card chart-card">
+      <div class="card-heading">
+        <div><h3>Priority distribution</h3><p>Stored priority labels</p></div>
+        <span class="chart-chip">PRIORITY</span>
+      </div>
+      <div class="chart-wrap"><canvas id="priority-chart" role="img" aria-label="Email priority distribution"></canvas>
+        <p class="chart-empty" data-chart-empty="priorities" hidden>No priority labels yet.</p>
+      </div>
+    </article>
+    <article class="card chart-card">
+      <div class="card-heading">
+        <div><h3>Pipeline processing status</h3><p>Email counts by current processing state</p></div>
+        <span class="chart-chip">PIPELINE</span>
+      </div>
+      <div class="chart-wrap"><canvas id="processing-chart" role="img" aria-label="Email pipeline processing status"></canvas>
+        <p class="chart-empty" data-chart-empty="processing" hidden>No processing records yet.</p>
+      </div>
+    </article>
+    <article class="card chart-card chart-card-trend">
+      <div class="card-heading">
+        <div><h3>Email volume and processing</h3><p>Daily received and completed counts; all-time views show the latest 30 days</p></div>
+        <span class="chart-chip">DAILY</span>
+      </div>
+      <div class="chart-wrap chart-wrap-tall"><canvas id="trend-chart" role="img" aria-label="Email processing trend"></canvas>
+        <p class="chart-empty" data-chart-empty="trend" hidden>No recent email activity.</p>
+      </div>
+    </article>
+    <article class="card chart-card">
+      <div class="card-heading">
+        <div><h3>Department distribution</h3><p>Latest saved workflow assignment per email</p></div>
+        <span class="chart-chip">ROUTING</span>
+      </div>
+      <div class="chart-wrap chart-wrap-tall"><canvas id="department-chart" role="img" aria-label="Email department distribution"></canvas>
+        <p class="chart-empty" data-chart-empty="departments" hidden>No routed emails yet.</p>
+      </div>
+    </article>
+  </div>
+</section>
+{% else %}
+<section class="card analytics-signin-state">
+  {{ icon("users", 20) }}<strong>Sign in to view analytics</strong>
+  <p>Analytics APIs require an active account and apply Gmail ownership and HR visibility rules.</p>
+  <a class="button button-outline button-small" href="{{ url_for('auth.login', next=request.path) }}">Sign in</a>
+</section>
+{% endif %}

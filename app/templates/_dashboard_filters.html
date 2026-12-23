@@ -1,0 +1,76 @@
+{% from "_icons.html" import icon %}
+<form class="card dashboard-filter-bar" data-dashboard-filter-form>
+  <label class="dashboard-filter-search">
+    {{ icon("search", 17) }}
+    <span class="sr-only">Search email sender, subject, recipient, or content</span>
+    <input type="search" name="q" value="{{ request.args.get('q', '') }}"
+           placeholder="Search email records" data-dashboard-search>
+  </label>
+  <label>
+    <span>Date range</span>
+    <select name="date_range" data-date-range>
+      <option value="7d" {% if request.args.get("date_range", "30d") == "7d" %}selected{% endif %}>Last 7 days</option>
+      <option value="30d" {% if request.args.get("date_range", "30d") == "30d" %}selected{% endif %}>Last 30 days</option>
+      <option value="90d" {% if request.args.get("date_range", "30d") == "90d" %}selected{% endif %}>Last 90 days</option>
+      <option value="custom" {% if request.args.get("date_range") == "custom" %}selected{% endif %}>Custom range</option>
+      <option value="all" {% if request.args.get("date_range") == "all" %}selected{% endif %}>All time</option>
+    </select>
+  </label>
+  <div class="custom-date-fields" data-custom-date-fields
+       {% if request.args.get("date_range", "30d") != "custom" %}hidden{% endif %}>
+    <label><span>From</span><input type="date" name="date_from" value="{{ request.args.get('date_from', '') }}"></label>
+    <label><span>To</span><input type="date" name="date_to" value="{{ request.args.get('date_to', '') }}"></label>
+  </div>
+  <label>
+    <span>Category</span>
+    <select name="category">
+      <option value="">All categories</option>
+      {% for category in categories %}
+      <option value="{{ category }}" {% if request.args.get("category") == category %}selected{% endif %}>{{ category }}</option>
+      {% endfor %}
+      <option value="Unclassified" {% if request.args.get("category") == "Unclassified" %}selected{% endif %}>Unclassified</option>
+    </select>
+  </label>
+  <label>
+    <span>Priority</span>
+    <select name="priority">
+      <option value="">All priorities</option>
+      {% for priority in priorities %}
+      <option value="{{ priority }}" {% if request.args.get("priority") == priority %}selected{% endif %}>{{ priority }}</option>
+      {% endfor %}
+      <option value="Unassigned" {% if request.args.get("priority") == "Unassigned" %}selected{% endif %}>Unassigned</option>
+    </select>
+  </label>
+  <label>
+    <span>Department</span>
+    <select name="department">
+      <option value="">All departments</option>
+      {% for department in departments %}
+      <option value="{{ department }}" {% if request.args.get("department") == department %}selected{% endif %}>{{ department }}</option>
+      {% endfor %}
+      <option value="Unassigned" {% if request.args.get("department") == "Unassigned" %}selected{% endif %}>Unassigned</option>
+    </select>
+  </label>
+  <label>
+    <span>Source</span>
+    <select name="source">
+      <option value="">All sources</option>
+      <option value="CSV" {% if request.args.get("source") == "CSV" %}selected{% endif %}>Sample Dataset</option>
+      <option value="Gmail" {% if request.args.get("source") == "Gmail" %}selected{% endif %}>Gmail</option>
+    </select>
+  </label>
+  <label>
+    <span>Processing status</span>
+    <select name="processing_status">
+      <option value="">All statuses</option>
+      {% for status in ("Pending", "Processing", "Completed", "Partially Completed", "Failed") %}
+      <option value="{{ status }}" {% if request.args.get("processing_status") == status %}selected{% endif %}>{{ status }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <div class="dashboard-filter-actions">
+    <button class="button button-small button-primary" type="submit">Apply</button>
+    <button class="button button-small button-outline" type="reset">Reset</button>
+  </div>
+  <p class="dashboard-filter-status" data-dashboard-filter-status role="status" aria-live="polite"></p>
+</form>

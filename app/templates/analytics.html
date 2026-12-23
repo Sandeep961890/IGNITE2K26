@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block content %}
+<section class="page-intro">
+  <div>
+    <p class="section-kicker">REPORTING</p>
+    <h2>Analytics that reflect your data</h2>
+    <p class="section-description">Charts use actual email, pipeline, and workflow records stored in this database.</p>
+  </div>
+  <span class="read-only-pill">{{ icon("database", 15) }} Read-only metrics</span>
+</section>
+{% if current_user.is_authenticated %}
+  {% include "_dashboard_filters.html" %}
+{% endif %}
+<div class="analytics-page">
+  {% include "_analytics_charts.html" %}
+</div>
+<section class="note-card">
+  <span class="note-icon">{{ icon("sparkles", 18) }}</span>
+  <div><strong>Pipeline results are persisted per email</strong><p>Completed, partially completed, failed, and pending counts reflect current database processing states.</p></div>
+</section>
+{% endblock %}
+
+{% block head %}
+<meta name="description" content="Database-backed email category, priority, trend, and routing analytics.">
+{% endblock %}

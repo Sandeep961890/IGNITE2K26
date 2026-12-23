@@ -1,0 +1,9 @@
+{% macro priority_badge(priority) -%}
+  {% set tone = priority|lower|replace(" ", "-") %}
+  <span class="priority-badge priority-{{ tone }}">{{ priority }}</span>
+{%- endmacro %}
+
+{% macro status_badge(status) -%}
+  {% set tone = status|lower|replace(" ", "-") %}
+  <span class="status-badge status-{{ tone }}">{{ status }}</span>
+{%- endmacro %}

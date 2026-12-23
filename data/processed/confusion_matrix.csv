@@ -1,0 +1,9 @@
+actual_category,General Inquiry,Technical Support,Billing and Payments,Sales and Marketing,Human Resources,Customer Complaints,Meeting and Scheduling,Project and Business Operations
+General Inquiry,15,0,0,0,0,0,0,0
+Technical Support,0,15,0,0,0,0,0,0
+Billing and Payments,0,0,15,0,0,0,0,0
+Sales and Marketing,0,0,0,15,0,0,0,0
+Human Resources,0,0,0,0,15,0,0,0
+Customer Complaints,0,0,0,0,0,15,0,0
+Meeting and Scheduling,0,0,0,0,0,0,15,0
+Project and Business Operations,0,0,0,0,0,0,0,15

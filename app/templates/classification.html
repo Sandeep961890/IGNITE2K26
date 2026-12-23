@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block content %}
+<section class="page-intro">
+  <div>
+    <p class="section-kicker">MODEL WORKSPACE</p>
+    <h2>AI classification</h2>
+    <p class="section-description">Run a manual prediction with the saved text classifier. Results are not written to email records.</p>
+  </div>
+  {% if model_ready %}
+  <span class="status-badge status-processed">Model ready</span>
+  {% else %}
+  <span class="status-badge status-pending-analysis">Model not trained</span>
+  {% endif %}
+</section>
+
+{% if not model_ready %}
+<section class="card classification-notice" role="status">
+  <strong>The classifier has not been trained yet.</strong>
+  <p>Generate the model with the validated dataset before making predictions:</p>
+  <code>python -m scripts.train_email_classifier</code>
+  <div class="phase-facts">
+    <div><span>Saved analysis records</span><strong>{{ analysis_count }}</strong></div>
+    <div><span>Emails awaiting analysis</span><strong>{{ stats.pending }}</strong></div>
+  </div>
+</section>
+{% endif %}
+
+<section class="classification-grid">
+  <form class="card classification-form" data-classification-form>
+    <div class="card-heading">
+      <div><span class="section-kicker">MANUAL PREDICTION</span><h3>Classify an email</h3></div>
+      <span class="status-badge status-pending-analysis">On demand</span>
+    </div>
+    <label for="classification-subject">Subject</label>
+    <input id="classification-subject" name="subject" maxlength="500" autocomplete="off">
+    <label for="classification-body">Email body</label>
+    <textarea id="classification-body" name="body" rows="9"></textarea>
+    <div class="classification-form-actions">
+      <button class="button button-primary" type="submit" {% if not model_ready %}disabled{% endif %}>
+        {{ icon("sparkles", 16) }} Classify email
+      </button>
+      <button class="button button-outline" type="reset">Clear</button>
+    </div>
+    <p class="classification-error" data-classification-error role="alert" hidden></p>
+  </form>
+
+  <section class="card classification-result" data-classification-result aria-live="polite" hidden>
+    <div class="card-heading">
+      <div><span class="section-kicker">MODEL OUTPUT</span><h3>Prediction result</h3></div>
+      <span class="status-badge status-processed" data-model-version></span>
+    </div>
+    <div class="prediction-summary">
+      <span>Predicted category</span>
+      <strong data-predicted-category></strong>
+      <p>Estimated confidence <b data-prediction-confidence></b></p>
+    </div>
+    <p class="classification-confidence-note" data-confidence-note></p>
+    <div class="classification-probabilities">
+      <h4>Category probabilities</h4>
+      <div data-probability-list></div>
+    </div>
+    <div class="classification-terms">
+      <h4>Indicative words</h4>
+      <p data-important-words></p>
+    </div>
+  </section>
+</section>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/classification.js') }}" defer></script>
+{% endblock %}

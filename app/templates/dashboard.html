@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import priority_badge, status_badge %}
+
+{% block content %}
+<section class="page-intro dashboard-intro">
+  <div>
+    <p class="section-kicker">WORKSPACE OVERVIEW</p>
+    <h2>Email operations at a glance</h2>
+    <p class="section-description">Live metrics from stored email, analysis, and workflow records.</p>
+  </div>
+  <div class="dashboard-intro-actions">
+    {% if current_user.is_authenticated %}
+    <button class="button button-outline" type="button" data-dashboard-refresh>{{ icon("database", 15) }} Refresh data</button>
+    {% endif %}
+    <a class="button button-primary" href="{{ url_for('dashboard.inbox') }}">Open inbox {{ icon("arrow", 16) }}</a>
+  </div>
+</section>
+
+{% if current_user.is_authenticated %}
+  {% include "_dashboard_filters.html" %}
+{% else %}
+<section class="card dashboard-signin-note">
+  {{ icon("users", 20) }}
+  <div><strong>Sign in to explore private analytics</strong>
+    <p>Analytics APIs require an active account and only include Gmail messages owned by that account.</p>
+  </div>
+  <a class="button button-primary button-small" href="{{ url_for('auth.login', next=request.path) }}">Sign in</a>
+</section>
+{% endif %}
+
+<div data-dashboard-overview data-authenticated="{{ 'true' if current_user.is_authenticated else 'false' }}">
+  <section class="stat-grid dashboard-stat-grid" aria-label="Email statistics">
+    <article class="card stat-card">
+      <div class="stat-top"><span class="stat-icon stat-icon-blue">{{ icon("inbox", 19) }}</span><span class="stat-caption">DATABASE</span></div>
+      <p class="stat-label">Total emails</p><p class="stat-value" data-dashboard-stat="total">{{ stats.total }}</p>
+      <p class="stat-footnote">In the selected date range</p>
+    </article>
+    <article class="card stat-card">
+      <div class="stat-top"><span class="stat-icon stat-icon-green">{{ icon("check", 19) }}</span><span class="stat-caption">ANALYSIS</span></div>
+      <p class="stat-label">Processed emails</p><p class="stat-value" data-dashboard-stat="processed">{{ stats.processed }}</p>
+      <p class="stat-footnote">Completed or partially completed</p>
+    </article>
+    <article class="card stat-card">
+      <div class="stat-top"><span class="stat-icon stat-icon-amber">{{ icon("clock", 19) }}</span><span class="stat-caption">QUEUE</span></div>
+      <p class="stat-label">Pending emails</p><p class="stat-value" data-dashboard-stat="pending">{{ stats.pending }}</p>
+      <p class="stat-footnote">Awaiting pipeline processing</p>
+    </article>
+    <article class="card stat-card">
+      <div class="stat-top"><span class="stat-icon stat-icon-amber">{{ icon("priority", 19) }}</span><span class="stat-caption">PRIORITY</span></div>
+      <p class="stat-label">High / critical</p><p class="stat-value" data-dashboard-stat="high_priority">{{ stats.high_priority }}</p>
+      <p class="stat-footnote">Stored priority labels</p>
+    </article>
+    <article class="card stat-card">
+      <div class="stat-top"><span class="stat-icon stat-icon-violet">{{ icon("mail", 19) }}</span><span class="stat-caption">CATEGORY</span></div>
+      <p class="stat-label">Customer complaints</p><p class="stat-value" data-dashboard-stat="customer_complaints">{{ stats.customer_complaints }}</p>
+      <p class="stat-footnote">Stored as Customer Complaints</p>
+    </article>
+    <article class="card stat-card">
+      <div class="stat-top"><span class="stat-icon stat-icon-blue">{{ icon("check", 19) }}</span><span class="stat-caption">FOLLOW-UP</span></div>
+      <p class="stat-label">Emails requiring action</p><p class="stat-value" data-dashboard-stat="emails_requiring_action">{{ stats.emails_requiring_action }}</p>
+      <p class="stat-footnote">Persisted action items detected</p>
+    </article>
+  </section>
+
+  <section class="processing-status-strip" aria-label="Analysis completion status">
+    <span>Pipeline status</span>
+    <span>Fully completed <strong data-dashboard-stat="completed">{{ stats.completed }}</strong></span>
+    <span>Partially completed <strong data-dashboard-stat="partially_completed">{{ stats.partially_completed }}</strong></span>
+    <span>Failed <strong data-dashboard-stat="failed">{{ stats.failed }}</strong></span>
+    <p data-dashboard-error role="status" aria-live="polite" hidden></p>
+  </section>
+
+  {% if stats.total == 0 %}
+  <section class="empty-banner">
+    <span class="empty-banner-icon">{{ icon("database", 20) }}</span>
+    <div><strong>Your database is ready for email records</strong>
+      <p>Import sample email records or connect Gmail to get started. Dashboard metrics use stored data only.</p>
+    </div>
+    <a href="{{ url_for('dashboard.inbox') }}" class="text-link">View inbox {{ icon("arrow", 15) }}</a>
+  </section>
+  {% endif %}
+
+  <section class="section-block">
+    <div class="section-heading">
+      <div><p class="section-kicker">PERFORMANCE SNAPSHOT</p><h2>Workspace analytics</h2></div>
+      <a class="subtle-link" href="{{ url_for('dashboard.analytics') }}">Full analytics {{ icon("arrow", 15) }}</a>
+    </div>
+    {% include "_analytics_charts.html" %}
+  </section>
+
+  <section class="section-block dashboard-insights-grid">
+    <article class="card dashboard-list-card">
+      <div class="dashboard-card-heading">
+        <div><p class="section-kicker">IMMEDIATE ATTENTION</p><h2>Urgent emails</h2>
+          <p>Stored Critical and High priority messages, ranked by saved urgency score.</p></div>
+        <a class="subtle-link" href="{{ url_for('dashboard.priority_management') }}">View priorities {{ icon("arrow", 14) }}</a>
+      </div>
+      <div class="dashboard-email-list" data-urgent-emails>
+        {% if not current_user.is_authenticated %}
+        <p class="dashboard-panel-state">Sign in to view urgent emails.</p>
+        {% else %}
+        <p class="dashboard-panel-state">Loading urgent emails...</p>
+        {% endif %}
+      </div>
+      <p class="dashboard-panel-error" data-urgent-error role="status" aria-live="polite" hidden></p>
+    </article>
+
+    <article class="card dashboard-list-card">
+      <div class="dashboard-card-heading">
+        <div><p class="section-kicker">FOLLOW-UP QUEUE</p><h2>Action items</h2>
+          <p>Only explicit action items persisted by the existing NLP service are shown.</p></div>
+        <a class="subtle-link" href="{{ url_for('dashboard.action_items_page') }}">View all {{ icon("arrow", 14) }}</a>
+      </div>
+      <div class="dashboard-action-list" data-dashboard-action-items>
+        {% if not current_user.is_authenticated %}
+        <p class="dashboard-panel-state">Sign in to view saved action items.</p>
+        {% else %}
+        <p class="dashboard-panel-state">Loading saved action items...</p>
+        {% endif %}
+      </div>
+      <p class="dashboard-panel-error" data-action-error role="status" aria-live="polite" hidden></p>
+    </article>
+  </section>
+
+  <section class="section-block">
+    <article class="card gmail-overview-card">
+      <div class="dashboard-card-heading">
+        <div><p class="section-kicker">CONNECTED SOURCE</p><h2>Gmail integration</h2>
+          <p>Read-only synchronization status for your own connected account.</p></div>
+        <a class="subtle-link" href="{{ url_for('dashboard.settings', section='gmail') }}#gmail-settings">Manage Gmail {{ icon("arrow", 14) }}</a>
+      </div>
+      <div class="gmail-overview-facts">
+        <div><span>Connection</span><strong data-gmail-overview="status">{{ "Sign in required" if not current_user.is_authenticated else "Loading" }}</strong></div>
+        <div><span>Account</span><strong data-gmail-overview="address">—</strong></div>
+        <div><span>Last synchronization</span><strong data-gmail-overview="last-sync">—</strong></div>
+        <div><span>Imported messages</span><strong data-gmail-overview="imported">—</strong></div>
+        <div><span>Existing duplicates</span><strong data-gmail-overview="duplicates">—</strong></div>
+      </div>
+      {% if current_user.is_authenticated %}
+      <div class="gmail-overview-actions">
+        <a class="button button-primary" href="{{ url_for('gmail.connect_gmail') }}" data-gmail-connect-dashboard>{{ icon("mail", 16) }} Connect Gmail</a>
+      </div>
+      {% else %}
+      <div class="gmail-overview-actions">
+        <a class="button button-primary" href="{{ url_for('auth.login', next=url_for('dashboard.settings', section='gmail')) }}">Sign in to connect Gmail</a>
+      </div>
+      {% endif %}
+    </article>
+  </section>
+
+  <section class="section-block recent-section">
+    <div class="section-heading">
+      <div><p class="section-kicker">LATEST ACTIVITY</p><h2>Recent emails</h2></div>
+      <a class="subtle-link" href="{{ url_for('dashboard.inbox') }}">View inbox {{ icon("arrow", 15) }}</a>
+    </div>
+    <article class="card table-card">
+      <div class="table-toolbar">
+        <p class="table-toolbar-description">Records matching the selected dashboard filters</p>
+        <label class="dashboard-sort-control"><span>Sort by</span>
+          <select data-email-sort>
+            <option value="received_at:desc">Newest first</option>
+            <option value="received_at:asc">Oldest first</option>
+            <option value="priority:desc">Priority</option>
+            <option value="sender:asc">Sender A–Z</option>
+          </select>
+        </label>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Sender</th><th>Subject</th><th>Category</th><th>Priority</th><th>Department</th><th>Received</th><th>Status</th><th></th></tr></thead>
+          <tbody data-email-rows>
+            {% for email in recent_emails %}
+            <tr>
+              <td><span class="sender-cell">{{ email.sender }}</span></td>
+              <td class="subject-cell">{{ email.subject }}</td>
+              <td><span class="category-text">{{ email.category }}</span></td>
+              <td>{{ priority_badge(email.priority) }}</td>
+              <td>{{ email.department }}</td>
+              <td class="date-cell">{{ email.received_at[:10] if email.received_at else "-" }}</td>
+              <td>{{ status_badge(email.status) }}</td>
+              <td><a class="row-action" href="{{ url_for('dashboard.email_detail', email_id=email.id) }}">View {{ icon("chevron", 14) }}</a></td>
+            </tr>
+            {% else %}
+            <tr class="table-empty-row"><td colspan="8">
+              <div class="table-zero-state"><span>{{ icon("mail", 22) }}</span><strong>No emails stored yet</strong><p>Import sample email records or connect Gmail to populate the database.</p></div>
+            </td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="table-footer">
+        <span data-email-result-count>{{ recent_emails|length }} recent email{{ "s" if recent_emails|length != 1 }}</span>
+        <div class="dashboard-pagination">
+          <button type="button" data-email-page-prev disabled>Previous</button>
+          <span data-email-page-label>Page 1</span>
+          <button type="button" data-email-page-next disabled>Next</button>
+        </div>
+      </div>
+    </article>
+    <p class="dashboard-panel-error" data-email-error role="status" aria-live="polite" hidden></p>
+  </section>
+</div>
+{% endblock %}
+
+{% block head %}
+<meta name="description" content="Filtered enterprise email operations dashboard with database-backed analytics and activity.">
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/dashboard-overview.js') }}" defer></script>
+{% endblock %}

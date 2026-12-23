@@ -1,0 +1,40 @@
+{
+  "model_version": "email-priority-1.0.0",
+  "training_timestamp": "2026-12-22T13:40:46.357230+00:00",
+  "training_dataset": "S:\\Intelligent-Email-Intelligence\\data\\processed\\validated_emails.csv",
+  "training_dataset_size": 600,
+  "training_rows": 480,
+  "test_rows": 120,
+  "priority_labels": [
+    "Critical",
+    "High",
+    "Medium",
+    "Low"
+  ],
+  "random_seed": 42,
+  "test_size": 0.2,
+  "class_weight": "balanced",
+  "features": [
+    "subject",
+    "body"
+  ],
+  "feature_parameters": {
+    "stop_words": "English stop words, retaining negations",
+    "ngram_range": [
+      1,
+      2
+    ],
+    "max_features": 20000,
+    "min_df": 2,
+    "max_df": 0.98
+  },
+  "evaluation_metrics": {
+    "accuracy": 1.0,
+    "precision_macro": 1.0,
+    "precision_weighted": 1.0,
+    "recall_macro": 1.0,
+    "recall_weighted": 1.0,
+    "f1_macro": 1.0,
+    "f1_weighted": 1.0
+  }
+}
